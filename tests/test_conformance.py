@@ -80,6 +80,7 @@ def test_protocol_uri_checker_rejects_invalid_values(value: str) -> None:
     "value",
     [
         "example:",
+        "x://[V01.a]/",
         "x://[::ffff:192.168.1.1]/",
         "https://agents.example/" + "a" * 600,
     ],
