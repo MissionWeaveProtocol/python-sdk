@@ -13,13 +13,13 @@ from .canonical import canonical_hash
 
 _EXPECTED_CRYPTOGRAPHY_PIN: dict[str, object] = {
     "path": "cryptography/manifest.json",
-    "sourceCommit": "235aee85ba88934641822e1639e08efd2c9e29b6",
+    "sourceCommit": "70c4954b7eda5e38a1218ce5365ab2a281443dc4",
     "profileId": "missionweaveprotocol.signed-document-verification.v0.1",
     "manifestVersion": 1,
-    "artifactDigest": "sha256:159a4900987723537d0d110ec6724c5e1ee52854951a9c69278386d751baae08",
-    "artifactCount": 94,
+    "artifactDigest": "sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3",
+    "artifactCount": 98,
     "caseCount": 22,
-    "evaluationCount": 58,
+    "evaluationCount": 62,
 }
 _SHA256_IDENTIFIER = re.compile(r"^sha256:[0-9a-f]{64}$")
 _ALLOWED_ARTIFACT_ROOTS = frozenset({"cryptography", "schemas"})
