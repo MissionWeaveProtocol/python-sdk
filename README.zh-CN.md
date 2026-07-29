@@ -13,7 +13,7 @@
 </p>
 
 MissionWeaveProtocol Python SDK 是
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol)
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/70c4954b7eda5e38a1218ce5365ab2a281443dc4)
 的官方 Python 参考实现。它包含权威 Core、Agent 运行时、Worker Scheduler、Group
 网关、存储适配器、符合性测试运行器，以及可执行的概念验证。
 
@@ -28,8 +28,9 @@ MissionWeaveProtocol Python SDK 是
 
 协议仓库是规范性来源。[`PROTOCOL_PIN.json`](PROTOCOL_PIN.json) 记录了准确的协议
 提交，以及本地 [`schemas/`](schemas/README.md) 和
-[`conformance/`](conformance/README.md) 快照的 SHA-256 摘要。这些快照用于离线
-验证、测试和 wheel 打包。
+[`conformance/`](conformance/README.md)、[`cryptography/`](cryptography/README.md)
+快照的 SHA-256 摘要。这些快照用于离线验证和测试；wheel 同时打包 conformance 与
+cryptography 资源，安装后即可使用。
 
 协议版本和 Python 版本独立发布。
 

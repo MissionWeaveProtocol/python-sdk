@@ -166,3 +166,14 @@ jobs:
           ) >"${actual_output}"
           printf '%s\n' '56/56 conformance vectors passed' >"${expected_output}"
           cmp "${expected_output}" "${actual_output}"
+          (
+            cd "${run_root}"
+            "${wheel_env}/bin/python" - <<'PY'
+          from missionweaveprotocol import verify_cryptography_bundle
+
+          summary = verify_cryptography_bundle()
+          assert summary.artifact_count == 98
+          assert summary.case_count == 22
+          assert summary.evaluation_count == 62
+          PY
+          )

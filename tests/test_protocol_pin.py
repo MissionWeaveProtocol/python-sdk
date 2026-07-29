@@ -35,7 +35,7 @@ def test_vendored_protocol_artifacts_match_pin() -> None:
     all_paths: list[Path] = []
 
     assert pin["repository"] == ("https://github.com/missionweaveprotocol/missionweaveprotocol")
-    assert pin["commit"] == "33e47ad8a7318f942de77fb72dbb054d85881b40"
+    assert pin["commit"] == "70c4954b7eda5e38a1218ce5365ab2a281443dc4"
     assert pin["protocolVersion"] == "0.1"
     assert pin["wireNamespace"] == "missionweaveprotocol"
 
@@ -51,13 +51,13 @@ def test_vendored_protocol_artifacts_match_pin() -> None:
 
 def test_vendored_cryptography_bundle_matches_independent_pin() -> None:
     assert verify_cryptography_bundle(ROOT) == CryptographyBundleSummary(
-        source_commit="235aee85ba88934641822e1639e08efd2c9e29b6",
+        source_commit="70c4954b7eda5e38a1218ce5365ab2a281443dc4",
         profile_id="missionweaveprotocol.signed-document-verification.v0.1",
         manifest_version=1,
-        artifact_digest=("sha256:159a4900987723537d0d110ec6724c5e1ee52854951a9c69278386d751baae08"),
-        artifact_count=94,
+        artifact_digest=("sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3"),
+        artifact_count=98,
         case_count=22,
-        evaluation_count=58,
+        evaluation_count=62,
     )
 
 

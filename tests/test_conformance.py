@@ -5,8 +5,10 @@ from pathlib import Path
 
 import pytest
 from jsonschema import ValidationError
+from jsonschema.exceptions import FormatError
 
 from missionweaveprotocol.conformance import SchemaCatalog, run_manifest
+from missionweaveprotocol.schema_formats import protocol_format_checker
 
 
 def test_repository_conformance_manifest() -> None:
@@ -53,6 +55,33 @@ def test_schema_catalog_rejects_malformed_standard_formats(field: str, invalid_v
 
     with pytest.raises(ValidationError):
         SchemaCatalog(root / "schemas").validate("command.schema.json", command)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "organizations/acme",
+        "1example:value",
+        "urn:missionweaveprotocol:key:value\n",
+        "https://agents.example/注册表",
+        "example:%GG",
+        "http://[zzz]",
+    ],
+)
+def test_protocol_uri_checker_rejects_invalid_values(value: str) -> None:
+    with pytest.raises(FormatError):
+        protocol_format_checker().check(value, "uri")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "example:",
+        "https://agents.example/" + "a" * 600,
+    ],
+)
+def test_protocol_uri_checker_accepts_valid_values(value: str) -> None:
+    protocol_format_checker().check(value, "uri")
 
 
 def test_manifest_runner_checks_expected_validity(tmp_path) -> None:

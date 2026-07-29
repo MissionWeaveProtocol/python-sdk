@@ -24,7 +24,7 @@ from jsonschema.validators import extend, validator_for
 from referencing import Registry, Resource
 
 from .conformance import default_schema_root
-from .schema_formats import protocol_format_checker
+from .schema_formats import is_protocol_uri, protocol_format_checker
 from .wire import ErrorCode
 
 
@@ -794,6 +794,8 @@ def _principal(value: object, stage: VerificationStage, label: str) -> Principal
     principal_id = value.get("id")
     if principal_type not in {"agent", "human", "service"} or not isinstance(principal_id, str):
         _verification_failure(stage, f"{label} is not a supported Principal")
+    if not is_protocol_uri(principal_id):
+        _verification_failure(stage, f"{label}.id is not a protocol URI")
     assert isinstance(principal_type, str)
     return PrincipalEvidence(principal_type, principal_id)
 
@@ -817,6 +819,11 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
         _verification_failure(
             VerificationStage.KEY_RESOLUTION, "Agent Registry evidence has invalid fields"
         )
+    if not is_protocol_uri(organization_id):
+        _verification_failure(
+            VerificationStage.KEY_RESOLUTION,
+            "Registry organizationId is not a protocol URI",
+        )
 
     normalized: dict[str, dict[str, object]] = {}
     public_key_owners: dict[bytes, tuple[str, PrincipalEvidence]] = {}
@@ -838,6 +845,11 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
         key_id = binding.get("keyId")
         if not isinstance(key_id, str):
             _verification_failure(VerificationStage.KEY_RESOLUTION, f"{label}.keyId is invalid")
+        if not is_protocol_uri(key_id):
+            _verification_failure(
+                VerificationStage.KEY_RESOLUTION,
+                f"{label}.keyId is not a protocol URI",
+            )
         principal = _principal(
             binding.get("principal"), VerificationStage.KEY_RESOLUTION, f"{label}.principal"
         )

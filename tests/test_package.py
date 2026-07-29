@@ -61,12 +61,23 @@ def test_package_configuration_includes_typed_marker_and_complete_schema_directo
 
 def test_packaged_cryptography_tree_includes_binary_and_canonical_json_artifacts() -> None:
     cryptography = ROOT / "cryptography"
+    manifest = json.loads((cryptography / "manifest.json").read_text(encoding="utf-8"))
 
     assert (cryptography / "manifest.json").is_file()
     assert (
         cryptography / "vectors" / "signed-documents" / "invalid" / "command-invalid-utf8.bin"
     ).is_file()
     assert (cryptography / "vectors" / "canonicalization" / "command.signing.jcs").is_file()
+    assert len(manifest["artifacts"]) == 98
+    assert len(manifest["cases"]) == 22
+    assert sum(len(case["evaluations"]) for case in manifest["cases"]) == 62
+    for name in (
+        "registry-organization-id-relative-reference.json",
+        "registry-selected-service-principal-id-iri-only.json",
+        "registry-unrelated-key-id-trailing-line-feed.json",
+        "registry-unrelated-principal-id-malformed-percent.json",
+    ):
+        assert (cryptography / "keys" / name).is_file()
 
 
 def test_all_21_packaged_normative_schemas_are_present_and_valid() -> None:

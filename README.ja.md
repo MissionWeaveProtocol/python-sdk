@@ -13,7 +13,7 @@
 </p>
 
 MissionWeaveProtocol Python SDK は、
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol)
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/70c4954b7eda5e38a1218ce5365ab2a281443dc4)
 の公式 Python リファレンス実装です。権威ある Core、Agent ランタイム、Worker
 Scheduler、Group ゲートウェイ、ストレージアダプター、適合性テストランナー、実行可能な
 概念実証を含みます。
@@ -30,9 +30,9 @@ Scheduler、Group ゲートウェイ、ストレージアダプター、適合�
 
 プロトコルリポジトリが規範となるソースです。[`PROTOCOL_PIN.json`](PROTOCOL_PIN.json)
 には、正確なプロトコルコミットと、ローカルの [`schemas/`](schemas/README.md) および
-[`conformance/`](conformance/README.md) スナップショットの SHA-256 ダイジェストが記録
-されています。これらのスナップショットは、オフライン検証、テスト、wheel のパッケージ化に
-使用されます。
+[`conformance/`](conformance/README.md)、[`cryptography/`](cryptography/README.md)
+スナップショットの SHA-256 ダイジェストが記録されています。これらはオフライン検証と
+テストに使用され、wheel には conformance と cryptography の両リソースが同梱されます。
 
 プロトコルと Python のリリースは、それぞれ独立してバージョニングされます。
 

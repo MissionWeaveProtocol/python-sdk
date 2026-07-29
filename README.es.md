@@ -13,7 +13,7 @@
 </p>
 
 MissionWeaveProtocol Python SDK es la implementación de referencia oficial en Python de
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol). Incluye el
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/70c4954b7eda5e38a1218ce5365ab2a281443dc4). Incluye el
 Core autoritativo, el entorno de ejecución de Agent, el Worker Scheduler, el gateway de Group,
 adaptadores de almacenamiento, el ejecutor de pruebas de conformidad y una prueba de concepto
 ejecutable.
@@ -31,8 +31,9 @@ comandos usan el prefijo `missionweaveprotocol-`.
 El repositorio del protocolo es la fuente normativa.
 [`PROTOCOL_PIN.json`](PROTOCOL_PIN.json) registra el commit exacto del protocolo y los resúmenes
 SHA-256 de las instantáneas locales de [`schemas/`](schemas/README.md) y
-[`conformance/`](conformance/README.md), utilizadas para la validación sin conexión, las pruebas
-y el empaquetado del wheel.
+[`conformance/`](conformance/README.md), junto con [`cryptography/`](cryptography/README.md),
+utilizadas para la validación sin conexión y las pruebas. El wheel incluye los recursos de
+conformidad y criptografía para su uso una vez instalado.
 
 Las versiones del protocolo y de Python se gestionan de forma independiente.
 
