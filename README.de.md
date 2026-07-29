@@ -14,7 +14,7 @@
 
 Das MissionWeaveProtocol Python SDK ist die offizielle
 Python-Referenzimplementierung von
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/8a67bd2acdb9f0d6f7ac3a2f99a1fd01611ab74a).
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/27c9f5c80cdcc1bd2179aae6247426f59e833525).
 Es enthält den autoritativen Core, Agent Runtime, Worker Scheduler, Group
 Gateway, Speicheradapter, Konformitäts-Runner und einen ausführbaren Proof of
 Concept.

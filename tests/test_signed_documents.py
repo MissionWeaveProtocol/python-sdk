@@ -345,6 +345,23 @@ def test_registry_identifier_accepts_and_retains_value_longer_than_fixture_bound
     assert verified.resolved_key.organization_id == organization_id
 
 
+def test_registry_identifier_accepts_and_retains_uppercase_ipvfuture_flag() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    organization_id = "x://[V01.a]/"
+    registry["organizationId"] = organization_id
+    resolver = AgentRegistryKeyResolver(
+        json.dumps(registry, ensure_ascii=False, separators=(",", ":")).encode()
+    )
+
+    verified = SignedDocumentCodec().verify(
+        SignedDocumentKind.COMMAND,
+        (ROOT / "cryptography/vectors/signed-documents/valid/command.json").read_bytes(),
+        resolver,
+    )
+
+    assert verified.resolved_key.organization_id == organization_id
+
+
 def test_executes_all_protocol_owned_cryptography_evaluations() -> None:
     manifest = _json("cryptography/manifest.json")
     cases = manifest["cases"]
