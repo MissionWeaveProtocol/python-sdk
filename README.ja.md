@@ -13,7 +13,7 @@
 </p>
 
 MissionWeaveProtocol Python SDK は、
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/8a67bd2acdb9f0d6f7ac3a2f99a1fd01611ab74a)
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/27c9f5c80cdcc1bd2179aae6247426f59e833525)
 の公式 Python リファレンス実装です。権威ある Core、Agent ランタイム、Worker
 Scheduler、Group ゲートウェイ、ストレージアダプター、適合性テストランナー、実行可能な
 概念実証を含みます。
