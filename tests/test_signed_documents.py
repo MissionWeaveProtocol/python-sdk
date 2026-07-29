@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import copy
 import hashlib
 import json
 from collections.abc import Mapping
@@ -14,6 +15,7 @@ from jsonschema import FormatChecker, ValidationError
 from jsonschema.validators import validator_for
 
 from missionweaveprotocol import (
+    AgentRegistryKeyResolver,
     ExpectedSignerRule,
     KeyRegistryCompleteness,
     KeyRegistrySnapshot,
@@ -123,6 +125,37 @@ def _validated_fixture(
     return fixture
 
 
+def _registry_binding(registry: dict[str, object], key_id: str) -> dict[str, object]:
+    bindings = registry["bindings"]
+    assert isinstance(bindings, list)
+    for binding in bindings:
+        assert isinstance(binding, dict)
+        if binding.get("keyId") == key_id:
+            return binding
+    raise AssertionError(f"Registry binding {key_id!r} was not found")
+
+
+def _assert_registry_identifier_rejected(
+    kind: SignedDocumentKind,
+    document_path: str,
+    registry: dict[str, object],
+    diagnostic: str,
+) -> None:
+    resolver = AgentRegistryKeyResolver(
+        json.dumps(registry, ensure_ascii=False, separators=(",", ":")).encode()
+    )
+    with pytest.raises(SignedDocumentVerificationError) as rejected:
+        SignedDocumentCodec().verify(
+            kind,
+            (ROOT / document_path).read_bytes(),
+            resolver,
+        )
+
+    assert rejected.value.protected_error.stage is VerificationStage.KEY_RESOLUTION
+    assert rejected.value.wire_error.code.value == "AUTH_INVALID_SIGNATURE"
+    assert diagnostic in rejected.value.protected_error.reason
+
+
 def test_fixture_validation_uses_the_schema_declared_by_the_manifest() -> None:
     manifest = _json("cryptography/manifest.json")
     fixture_schemas = manifest["fixtureSchemas"]
@@ -216,6 +249,90 @@ def test_verifies_the_golden_command_and_returns_complete_immutable_evidence() -
     assert verified.resolved_key.organization_id == "urn:missionweaveprotocol:organization:acme"
 
 
+def test_registry_identifier_rejects_relative_organization_id() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    registry["organizationId"] = "organizations/acme"
+
+    _assert_registry_identifier_rejected(
+        SignedDocumentKind.COMMAND,
+        "cryptography/vectors/signed-documents/valid/command.json",
+        registry,
+        "organizationId is not a protocol URI",
+    )
+
+
+def test_registry_identifier_rejects_selected_service_principal_iri() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    selected = _registry_binding(
+        registry,
+        "urn:missionweaveprotocol:key:crypto-vector-organization-registry",
+    )
+    principal = selected["principal"]
+    assert isinstance(principal, dict)
+    principal["id"] = "https://agents.example/注册表"
+
+    _assert_registry_identifier_rejected(
+        SignedDocumentKind.AGENT_CARD,
+        "cryptography/vectors/signed-documents/valid/agent-card.json",
+        registry,
+        ".principal.id is not a protocol URI",
+    )
+
+
+def test_registry_identifier_rejects_unrelated_principal_malformed_percent() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    unrelated = _registry_binding(
+        registry,
+        "urn:missionweaveprotocol:key:crypto-vector-developer-one",
+    )
+    principal = unrelated["principal"]
+    assert isinstance(principal, dict)
+    principal["id"] = "example:%GG"
+
+    _assert_registry_identifier_rejected(
+        SignedDocumentKind.COMMAND,
+        "cryptography/vectors/signed-documents/valid/command.json",
+        registry,
+        ".principal.id is not a protocol URI",
+    )
+
+
+def test_registry_identifier_rejects_unrelated_key_id_trailing_line_feed() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    unrelated = _registry_binding(
+        registry,
+        "urn:missionweaveprotocol:key:crypto-vector-developer-one",
+    )
+    key_id = unrelated["keyId"]
+    assert isinstance(key_id, str)
+    unrelated["keyId"] = key_id + "\n"
+
+    _assert_registry_identifier_rejected(
+        SignedDocumentKind.COMMAND,
+        "cryptography/vectors/signed-documents/valid/command.json",
+        registry,
+        ".keyId is not a protocol URI",
+    )
+
+
+def test_registry_identifier_accepts_and_retains_value_longer_than_fixture_bound() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    organization_id = "https://organizations.example/" + "a" * 600
+    assert len(organization_id) > 512
+    registry["organizationId"] = organization_id
+    resolver = AgentRegistryKeyResolver(
+        json.dumps(registry, ensure_ascii=False, separators=(",", ":")).encode()
+    )
+
+    verified = SignedDocumentCodec().verify(
+        SignedDocumentKind.COMMAND,
+        (ROOT / "cryptography/vectors/signed-documents/valid/command.json").read_bytes(),
+        resolver,
+    )
+
+    assert verified.resolved_key.organization_id == organization_id
+
+
 def test_executes_all_protocol_owned_cryptography_evaluations() -> None:
     manifest = _json("cryptography/manifest.json")
     cases = manifest["cases"]
@@ -223,6 +340,7 @@ def test_executes_all_protocol_owned_cryptography_evaluations() -> None:
     codec = SignedDocumentCodec()
     evaluation_count = 0
     completed_count = 0
+    rejected_count = 0
 
     for case in cases:
         assert isinstance(case, dict)
@@ -256,6 +374,7 @@ def test_executes_all_protocol_owned_cryptography_evaluations() -> None:
                     codec.verify(kind, raw, resolver)
                 assert rejected.value.protected_error.stage.value == expected["stage"]
                 assert rejected.value.wire_error.code.value == expected["wireCode"]
+                rejected_count += 1
                 continue
 
             verified = codec.verify(kind, raw, resolver)
@@ -288,8 +407,9 @@ def test_executes_all_protocol_owned_cryptography_evaluations() -> None:
             completed_count += 1
 
     assert len(cases) == 22
-    assert evaluation_count == 58
+    assert evaluation_count == 62
     assert completed_count == 12
+    assert rejected_count == 50
 
 
 def test_sign_rejects_a_non_prime_order_public_key_before_backend_verification() -> None:
