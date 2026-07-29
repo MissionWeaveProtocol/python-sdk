@@ -261,6 +261,18 @@ def test_registry_identifier_rejects_relative_organization_id() -> None:
     )
 
 
+def test_registry_identifier_rejects_leading_zero_embedded_ipv4_octet() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    registry["organizationId"] = "x://[::ffff:192.168.001.1]/"
+
+    _assert_registry_identifier_rejected(
+        SignedDocumentKind.COMMAND,
+        "cryptography/vectors/signed-documents/valid/command.json",
+        registry,
+        "organizationId is not a protocol URI",
+    )
+
+
 def test_registry_identifier_rejects_selected_service_principal_iri() -> None:
     registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
     selected = _registry_binding(

@@ -66,6 +66,9 @@ def test_schema_catalog_rejects_malformed_standard_formats(field: str, invalid_v
         "https://agents.example/注册表",
         "example:%GG",
         "http://[zzz]",
+        "x://[::ffff:192.168.001.1]/",
+        "x://[::ffff:192.168.01.1]/",
+        "x://[::ffff:192.168.1.01]/",
     ],
 )
 def test_protocol_uri_checker_rejects_invalid_values(value: str) -> None:
@@ -77,6 +80,7 @@ def test_protocol_uri_checker_rejects_invalid_values(value: str) -> None:
     "value",
     [
         "example:",
+        "x://[::ffff:192.168.1.1]/",
         "https://agents.example/" + "a" * 600,
     ],
 )
