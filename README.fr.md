@@ -13,7 +13,7 @@
 </p>
 
 MissionWeaveProtocol Python SDK est l’implémentation de référence officielle en Python de
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/27c9f5c80cdcc1bd2179aae6247426f59e833525). Il comprend le
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/f7e70a72c76bbeb5014c186cd820aac2112f0dde). Il comprend le
 Core faisant autorité, l’environnement d’exécution des Agent, le Worker Scheduler, la passerelle de
 Group, les adaptateurs de stockage, l’outil de conformité et une preuve de concept exécutable.
 
@@ -29,9 +29,11 @@ commande utilisent le préfixe `missionweaveprotocol-`.
 
 Le dépôt du protocole est normatif. [`PROTOCOL_PIN.json`](PROTOCOL_PIN.json) consigne le commit exact
 du protocole et les empreintes SHA-256 des instantanés locaux de [`schemas/`](schemas/README.md),
-[`conformance/`](conformance/README.md) et [`cryptography/`](cryptography/README.md), utilisés pour
-la validation hors ligne et les tests. Le wheel embarque les ressources de conformité et de
-cryptographie pour une utilisation après installation.
+[`conformance/`](conformance/README.md), [`cryptography/`](cryptography/README.md) et
+[`admission/`](admission/README.md), utilisés pour la validation hors ligne et les tests. Le wheel
+embarque les ressources de conformité, de cryptographie et d’Admission. Ce SDK fixe l’empreinte
+cryptographique `sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3`
+et l’empreinte Admission `sha256:39971bfafb68ef6c18f9026220cccc4f023fd4d5c8074f8ff0276cb1129cd0a0`.
 
 Les versions du protocole et de Python sont gérées indépendamment.
 
@@ -74,7 +76,7 @@ uv run mypy
 uv run missionweaveprotocol-conformance --root .
 ```
 
-La commande de conformité valide les 56 vecteurs embarqués par rapport aux 21 schémas Draft
+La commande de conformité valide les 58 vecteurs embarqués par rapport aux 22 schémas Draft
 2020-12 embarqués, avec vérification des formats. Elle renvoie un statut non nul en cas d’écart de
 validité. Elle peut également valider une copie de travail ou un ensemble publié distinct du
 protocole :
@@ -105,6 +107,29 @@ exécutable utilise des fixtures déterministes réservées aux tests :
 ```bash
 uv run python examples/signed_document_codec.py
 ```
+
+## Première admission et confiance historique
+
+`AdmissionService` superpose la validation du First-Admission Record au résultat cryptographique
+inchangé en six étapes. `admit_first` exige une preuve Registry actuelle et complète, des résultats
+autoritaires de l’Admission Log et un contexte de confiance émis uniquement après une absence
+autoritaire. L’ensemble Admission embarqué exécute les 30 évaluations du protocole.
+
+```python
+service = AdmissionService()
+admitted = service.admit_first(
+    SignedDocumentKind.COMMAND,
+    command_bytes,
+    current_registry,
+    admission_log,
+    trusted_context,
+)
+print(admitted.record.trusted_accepted_at)
+```
+
+`verify_historical_admission` utilise l’historique Registry conservé, réexécute les six étapes
+cryptographiques et ne crée jamais un enregistrement manquant. La fraîcheur des Command et
+l’autorisation du signataire restent des contrôles séparés.
 
 ## Exécuter la preuve de concept à deux Mission
 
@@ -227,7 +252,7 @@ un langage différents tout en restant conforme au même ensemble d’artefacts 
 uv build
 ```
 
-Le wheel contient `py.typed` et les 21 schémas fixés nécessaires à la validation des trames à
+Le wheel contient `py.typed` et les 22 schémas fixés nécessaires à la validation des trames à
 l’exécution.
 
 ## Licence

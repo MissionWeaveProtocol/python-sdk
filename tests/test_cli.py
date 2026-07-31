@@ -92,7 +92,7 @@ def test_conformance_entrypoint_resolves_default_resources_outside_checkout(
     result = CliRunner().invoke(cli.conformance_app)
 
     assert result.exit_code == 0, result.output
-    assert result.output.strip() == "56/56 conformance vectors passed"
+    assert result.output.strip() == "58/58 conformance vectors passed"
 
 
 def test_conformance_manifest_override_keeps_current_directory_as_root(

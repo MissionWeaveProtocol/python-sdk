@@ -170,8 +170,11 @@ class KeyResolutionRequest:
 class KeyValidityEvidence:
     """Effective historical key-validity evidence."""
 
+    valid_from_text: str
     valid_from: ProtectedInstant
+    valid_until_text: str | None
     valid_until: ProtectedInstant | None
+    revoked_at_text: str | None
     revoked_at: ProtectedInstant | None
 
 
@@ -898,6 +901,7 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
                 "principal": principal,
                 "public_key_text": public_key_text,
                 "public_key_bytes": public_key_bytes,
+                "valid_from_text": valid_from_text,
                 "valid_from": valid_from,
                 "history": {},
             }
@@ -976,12 +980,21 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
                             VerificationStage.KEY_RESOLUTION,
                             f"{status_label}.{field} is invalid: {error}",
                         )
+                    status[f"{field}_text"] = text
             previous = status_map.get(sequence_number)
-            if previous is not None and previous != status:
-                _verification_failure(
-                    VerificationStage.KEY_RESOLUTION,
-                    f"{status_label} rewrites an earlier status sequence",
-                )
+            if previous is not None:
+                previous_semantics = {
+                    name: value for name, value in previous.items() if not name.endswith("_text")
+                }
+                status_semantics = {
+                    name: value for name, value in status.items() if not name.endswith("_text")
+                }
+                if previous_semantics != status_semantics:
+                    _verification_failure(
+                        VerificationStage.KEY_RESOLUTION,
+                        f"{status_label} rewrites an earlier status sequence",
+                    )
+                continue
             status_map[sequence_number] = status
 
     for key_id, binding in normalized.items():
@@ -995,7 +1008,9 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
             )
         recorded_at: ProtectedInstant | None = None
         effective_until: ProtectedInstant | None = None
+        effective_until_text: str | None = None
         effective_revoked: ProtectedInstant | None = None
+        effective_revoked_text: str | None = None
         for sequence in sequence_numbers:
             status = history[sequence]
             assert isinstance(status, dict)
@@ -1019,10 +1034,20 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
                         f"key {key_id!r} moves {field} later in history",
                     )
                 if field == "validUntil":
-                    effective_until = candidate
+                    if effective_until is None or candidate < effective_until:
+                        effective_until = candidate
+                        text = status.get("validUntil_text")
+                        assert isinstance(text, str)
+                        effective_until_text = text
                 else:
-                    effective_revoked = candidate
+                    if effective_revoked is None or candidate < effective_revoked:
+                        effective_revoked = candidate
+                        text = status.get("revokedAt_text")
+                        assert isinstance(text, str)
+                        effective_revoked_text = text
+        binding["valid_until_text"] = effective_until_text
         binding["valid_until"] = effective_until
+        binding["revoked_at_text"] = effective_revoked_text
         binding["revoked_at"] = effective_revoked
 
     selected = normalized.get(envelope.signature.key_id)
@@ -1040,11 +1065,17 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
         _verification_failure(
             VerificationStage.KEY_RESOLUTION, "resolved key is bound to the wrong Principal"
         )
+    resolved_valid_from_text = selected["valid_from_text"]
     resolved_valid_from = selected["valid_from"]
+    resolved_valid_until_text = selected["valid_until_text"]
     resolved_valid_until = selected["valid_until"]
+    resolved_revoked_at_text = selected["revoked_at_text"]
     resolved_revoked_at = selected["revoked_at"]
+    assert isinstance(resolved_valid_from_text, str)
     assert isinstance(resolved_valid_from, ProtectedInstant)
+    assert resolved_valid_until_text is None or isinstance(resolved_valid_until_text, str)
     assert resolved_valid_until is None or isinstance(resolved_valid_until, ProtectedInstant)
+    assert resolved_revoked_at_text is None or isinstance(resolved_revoked_at_text, str)
     assert resolved_revoked_at is None or isinstance(resolved_revoked_at, ProtectedInstant)
     protected = envelope.protected_time.instant
     if protected < resolved_valid_from:
@@ -1065,7 +1096,12 @@ def _resolve_key(raw: bytes, envelope: _Envelope) -> ResolvedKeyEvidence:
         public_key_text=resolved_public_key_text,
         public_key_bytes=resolved_public_key_bytes,
         validity=KeyValidityEvidence(
-            resolved_valid_from, resolved_valid_until, resolved_revoked_at
+            valid_from_text=resolved_valid_from_text,
+            valid_from=resolved_valid_from,
+            valid_until_text=resolved_valid_until_text,
+            valid_until=resolved_valid_until,
+            revoked_at_text=resolved_revoked_at_text,
+            revoked_at=resolved_revoked_at,
         ),
     )
 

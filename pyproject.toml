@@ -51,6 +51,7 @@ packages = ["src/missionweaveprotocol"]
 "schemas" = "missionweaveprotocol/schemas"
 "conformance" = "missionweaveprotocol/conformance"
 "cryptography" = "missionweaveprotocol/cryptography"
+"admission" = "missionweaveprotocol/admission"
 "PROTOCOL_PIN.json" = "missionweaveprotocol/PROTOCOL_PIN.json"
 
 [tool.pytest.ini_options]

@@ -14,7 +14,7 @@
 
 Das MissionWeaveProtocol Python SDK ist die offizielle
 Python-Referenzimplementierung von
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/27c9f5c80cdcc1bd2179aae6247426f59e833525).
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/f7e70a72c76bbeb5014c186cd820aac2112f0dde).
 Es enthält den autoritativen Core, Agent Runtime, Worker Scheduler, Group
 Gateway, Speicheradapter, Konformitäts-Runner und einen ausführbaren Proof of
 Concept.
@@ -32,9 +32,12 @@ Command-Line-Einstiegspunkte verwenden das Präfix `missionweaveprotocol-`.
 Das Protokoll-Repository ist normativ.
 [`PROTOCOL_PIN.json`](PROTOCOL_PIN.json) zeichnet den genauen Protokoll-Commit
 und die SHA-256-Digests der lokalen Snapshots unter
-[`schemas/`](schemas/README.md), [`conformance/`](conformance/README.md) und
-[`cryptography/`](cryptography/README.md) auf, die für Offline-Validierung und Tests verwendet
-werden. Das Wheel enthält sowohl die Conformance- als auch die Kryptografie-Ressourcen.
+[`schemas/`](schemas/README.md), [`conformance/`](conformance/README.md),
+[`cryptography/`](cryptography/README.md) und [`admission/`](admission/README.md) auf, die für
+Offline-Validierung und Tests verwendet werden. Das Wheel enthält Conformance-, Kryptografie- und
+Admission-Ressourcen. Dieses SDK pinnt den Kryptografie-Digest
+`sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3` und den Admission-Digest
+`sha256:39971bfafb68ef6c18f9026220cccc4f023fd4d5c8074f8ff0276cb1129cd0a0`.
 
 Protokoll- und Python-Releases werden unabhängig voneinander versioniert.
 
@@ -80,8 +83,8 @@ uv run mypy
 uv run missionweaveprotocol-conformance --root .
 ```
 
-Der Konformitäts-Command validiert alle 56 eingebetteten Vektoren mit
-Formatprüfung gegen die 21 eingebetteten Schemas nach Draft 2020-12. Bei einer
+Der Konformitäts-Command validiert alle 58 eingebetteten Vektoren mit
+Formatprüfung gegen die 22 eingebetteten Schemas nach Draft 2020-12. Bei einer
 abweichenden Gültigkeit beendet er sich mit einem Status ungleich null. Er kann
 auch einen separaten Protokoll-Checkout oder ein Release-Bündel validieren:
 
@@ -111,6 +114,29 @@ fehl. Das ausführbare Beispiel verwendet deterministische Fixtures ausschließl
 ```bash
 uv run python examples/signed_document_codec.py
 ```
+
+## First Admission und historisches Vertrauen
+
+`AdmissionService` legt die Validierung des First-Admission Record über das unveränderte Ergebnis
+der sechs Kryptografiestufen. `admit_first` benötigt aktuelle vollständige Registry-Evidence,
+autoritative Admission-Log-Ergebnisse und Trusted Context, der erst nach autoritativer Abwesenheit
+ausgestellt wird. Das eingebettete Admission-Bündel führt alle 30 Protokoll-Evaluierungen aus.
+
+```python
+service = AdmissionService()
+admitted = service.admit_first(
+    SignedDocumentKind.COMMAND,
+    command_bytes,
+    current_registry,
+    admission_log,
+    trusted_context,
+)
+print(admitted.record.trusted_accepted_at)
+```
+
+`verify_historical_admission` verwendet aufbewahrte Registry-Historie, führt alle sechs
+Kryptografiestufen erneut aus und erstellt niemals einen fehlenden Record. Command-Freshness und
+Signer-Autorisierung bleiben separate Prüfungen.
 
 ## POC mit zwei Mission ausführen
 
@@ -243,7 +269,7 @@ Protokollbündel zu entsprechen.
 uv build
 ```
 
-Das Wheel enthält `py.typed` und alle 21 gepinnten Schemas, die für die
+Das Wheel enthält `py.typed` und alle 22 gepinnten Schemas, die für die
 Frame-Validierung zur Laufzeit erforderlich sind.
 
 ## Lizenz

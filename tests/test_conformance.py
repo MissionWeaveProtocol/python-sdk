@@ -16,7 +16,7 @@ def test_repository_conformance_manifest() -> None:
     report = run_manifest(root)
 
     failures = [result for result in report.results if not result.passed]
-    assert len(report.results) == 56
+    assert len(report.results) == 58
     assert not failures, failures
 
 
