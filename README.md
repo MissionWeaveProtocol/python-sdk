@@ -13,7 +13,7 @@
 </p>
 
 The MissionWeaveProtocol Python SDK is the official Python reference implementation of the
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/27c9f5c80cdcc1bd2179aae6247426f59e833525). It includes
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/f7e70a72c76bbeb5014c186cd820aac2112f0dde). It includes
 the authoritative Core, Agent runtime, Worker Scheduler, Group gateway, storage adapters,
 conformance runner, and executable proof of concept.
 
@@ -28,9 +28,11 @@ package are both named `missionweaveprotocol`; command-line entry points use the
 
 The protocol repository is normative. [`PROTOCOL_PIN.json`](PROTOCOL_PIN.json) records the exact
 protocol commit and SHA-256 digests for the local [`schemas/`](schemas/README.md),
-[`conformance/`](conformance/README.md), and [`cryptography/`](cryptography/README.md) snapshots
-used for offline validation and tests. The wheel packages both conformance and cryptography
-resources for installed use.
+[`conformance/`](conformance/README.md), [`cryptography/`](cryptography/README.md), and
+[`admission/`](admission/README.md) snapshots used for offline validation and tests. The wheel
+packages conformance, cryptography, and Admission resources for installed use. This SDK pins
+cryptography digest `sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3`
+and Admission digest `sha256:39971bfafb68ef6c18f9026220cccc4f023fd4d5c8074f8ff0276cb1129cd0a0`.
 
 Protocol and Python releases are versioned independently.
 
@@ -66,7 +68,7 @@ uv run mypy
 uv run missionweaveprotocol-conformance --root .
 ```
 
-The conformance command validates all 56 vendored vectors against the 21 vendored Draft 2020-12
+The conformance command validates all 58 vendored vectors against the 22 vendored Draft 2020-12
 schemas with format checking. It exits non-zero on a validity mismatch. It can also validate a
 separate protocol checkout or release bundle:
 
@@ -94,6 +96,29 @@ runnable adapter example using deterministic test-only fixtures is available wit
 ```bash
 uv run python examples/signed_document_codec.py
 ```
+
+## First admission and historical trust
+
+`AdmissionService` layers First-Admission Record validation above the unchanged six-stage
+cryptographic result. `admit_first` requires current complete Registry evidence, authoritative
+Admission Log outcomes, and trusted context issued only after authoritative absence. The vendored
+Admission bundle executes all 30 protocol evaluations.
+
+```python
+service = AdmissionService()
+admitted = service.admit_first(
+    SignedDocumentKind.COMMAND,
+    command_bytes,
+    current_registry,
+    admission_log,
+    trusted_context,
+)
+print(admitted.record.trusted_accepted_at)
+```
+
+Use `verify_historical_admission` with retained Registry history; it reruns all six cryptographic
+stages and never creates a missing record. Command freshness and signer authorization remain
+separate checks.
 
 ## Run the two-Mission POC
 
@@ -212,7 +237,7 @@ different language while conforming to the same protocol bundle.
 uv build
 ```
 
-The wheel includes `py.typed` and all 21 pinned schemas needed for runtime frame validation.
+The wheel includes `py.typed` and all 22 pinned schemas needed for runtime frame validation.
 
 ## License
 

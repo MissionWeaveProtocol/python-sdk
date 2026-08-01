@@ -13,7 +13,7 @@
 </p>
 
 MissionWeaveProtocol Python SDK は、
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/27c9f5c80cdcc1bd2179aae6247426f59e833525)
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/f7e70a72c76bbeb5014c186cd820aac2112f0dde)
 の公式 Python リファレンス実装です。権威ある Core、Agent ランタイム、Worker
 Scheduler、Group ゲートウェイ、ストレージアダプター、適合性テストランナー、実行可能な
 概念実証を含みます。
@@ -29,10 +29,13 @@ Scheduler、Group ゲートウェイ、ストレージアダプター、適合�
 | `0.1.x` | `0.1` |
 
 プロトコルリポジトリが規範となるソースです。[`PROTOCOL_PIN.json`](PROTOCOL_PIN.json)
-には、正確なプロトコルコミットと、ローカルの [`schemas/`](schemas/README.md) および
-[`conformance/`](conformance/README.md)、[`cryptography/`](cryptography/README.md)
-スナップショットの SHA-256 ダイジェストが記録されています。これらはオフライン検証と
-テストに使用され、wheel には conformance と cryptography の両リソースが同梱されます。
+には、正確なプロトコルコミットと、ローカルの [`schemas/`](schemas/README.md)、
+[`conformance/`](conformance/README.md)、[`cryptography/`](cryptography/README.md)、
+[`admission/`](admission/README.md) スナップショットの SHA-256 ダイジェストが記録されています。
+これらはオフライン検証とテストに使用され、wheel には conformance、cryptography、Admission
+リソースが同梱されます。この SDK は暗号ダイジェスト
+`sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3` と Admission ダイジェスト
+`sha256:39971bfafb68ef6c18f9026220cccc4f023fd4d5c8074f8ff0276cb1129cd0a0` を固定します。
 
 プロトコルと Python のリリースは、それぞれ独立してバージョニングされます。
 
@@ -71,8 +74,8 @@ uv run mypy
 uv run missionweaveprotocol-conformance --root .
 ```
 
-適合性テストコマンドは形式チェックを行い、組み込みの 21 個の Draft 2020-12 スキーマに
-対して、組み込みの 56 個すべてのベクトルを検証します。妥当性が期待値と一致しない場合は、
+適合性テストコマンドは形式チェックを行い、組み込みの 22 個の Draft 2020-12 スキーマに
+対して、組み込みの 58 個すべてのベクトルを検証します。妥当性が期待値と一致しない場合は、
 非ゼロで終了します。別のプロトコルチェックアウトまたはリリースバンドルも検証できます。
 
 ```bash
@@ -99,6 +102,28 @@ print(verified.signing_hash, verified.resolved_key.principal)
 ```bash
 uv run python examples/signed_document_codec.py
 ```
+
+## First Admission と履歴的信頼
+
+`AdmissionService` は、変更されない 6 段階の暗号検証結果の上に First-Admission Record 検証を
+重ねます。`admit_first` は、現在かつ完全な Registry 証拠、権威ある Admission Log の結果、
+および権威ある不在を確認した後にのみ発行される信頼コンテキストを要求します。同梱の Admission
+バンドルはプロトコルの 30 評価をすべて実行します。
+
+```python
+service = AdmissionService()
+admitted = service.admit_first(
+    SignedDocumentKind.COMMAND,
+    command_bytes,
+    current_registry,
+    admission_log,
+    trusted_context,
+)
+print(admitted.record.trusted_accepted_at)
+```
+
+`verify_historical_admission` は保持された Registry 履歴を使用し、6 段階をすべて再実行し、欠落した
+Record を作成しません。Command freshness と署名者認可は別の検査です。
 
 ## 2 Mission の POC を実行する
 
@@ -222,7 +247,7 @@ if __name__ == "__main__":
 uv build
 ```
 
-wheel には `py.typed` と、実行時のフレーム検証に必要なピン留めされた 21 個すべての
+wheel には `py.typed` と、実行時のフレーム検証に必要なピン留めされた 22 個すべての
 スキーマが含まれます。
 
 ## ライセンス

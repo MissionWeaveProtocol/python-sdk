@@ -13,7 +13,7 @@
 </p>
 
 MissionWeaveProtocol Python SDK 是
-[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/27c9f5c80cdcc1bd2179aae6247426f59e833525)
+[MissionWeaveProtocol](https://github.com/missionweaveprotocol/missionweaveprotocol/tree/f7e70a72c76bbeb5014c186cd820aac2112f0dde)
 的官方 Python 参考实现。它包含权威 Core、Agent 运行时、Worker Scheduler、Group
 网关、存储适配器、符合性测试运行器，以及可执行的概念验证。
 
@@ -28,9 +28,11 @@ MissionWeaveProtocol Python SDK 是
 
 协议仓库是规范性来源。[`PROTOCOL_PIN.json`](PROTOCOL_PIN.json) 记录了准确的协议
 提交，以及本地 [`schemas/`](schemas/README.md) 和
-[`conformance/`](conformance/README.md)、[`cryptography/`](cryptography/README.md)
-快照的 SHA-256 摘要。这些快照用于离线验证和测试；wheel 同时打包 conformance 与
-cryptography 资源，安装后即可使用。
+[`conformance/`](conformance/README.md)、[`cryptography/`](cryptography/README.md) 和
+[`admission/`](admission/README.md) 快照的 SHA-256 摘要。这些快照用于离线验证和测试；
+wheel 同时打包 conformance、cryptography 与 Admission 资源。此 SDK 固定密码学摘要
+`sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3`，以及 Admission 摘要
+`sha256:39971bfafb68ef6c18f9026220cccc4f023fd4d5c8074f8ff0276cb1129cd0a0`。
 
 协议版本和 Python 版本独立发布。
 
@@ -67,7 +69,7 @@ uv run mypy
 uv run missionweaveprotocol-conformance --root .
 ```
 
-符合性测试命令会使用格式检查，根据 21 个内置的 Draft 2020-12 schema 验证全部 56
+符合性测试命令会使用格式检查，根据 22 个内置的 Draft 2020-12 schema 验证全部 58
 个内置符合性向量。若实际有效性与预期不一致，命令将以非零状态退出。它也可以验证独立的
 协议检出目录或发布包：
 
@@ -94,6 +96,27 @@ print(verified.signing_hash, verified.resolved_key.principal)
 ```bash
 uv run python examples/signed_document_codec.py
 ```
+
+## 首次接纳与历史信任
+
+`AdmissionService` 在保持六阶段密码学结果不变的前提下，叠加 First-Admission Record 验证。
+`admit_first` 要求当前且完整的 Registry 证据、权威的 Admission Log 结果，以及仅在确认权威缺失后
+签发的可信上下文。内置 Admission 测试包会执行协议的全部 30 个评估项。
+
+```python
+service = AdmissionService()
+admitted = service.admit_first(
+    SignedDocumentKind.COMMAND,
+    command_bytes,
+    current_registry,
+    admission_log,
+    trusted_context,
+)
+print(admitted.record.trusted_accepted_at)
+```
+
+`verify_historical_admission` 使用保留的 Registry 历史，重新运行全部六个密码学阶段，并且绝不创建
+缺失记录。Command freshness 与 signer authorization 仍是独立检查。
 
 ## 运行双 Mission POC
 
@@ -211,7 +234,7 @@ if __name__ == "__main__":
 uv build
 ```
 
-wheel 包含 `py.typed`，以及运行时 frame 验证所需的全部 21 个固定版本 schema。
+wheel 包含 `py.typed`，以及运行时 frame 验证所需的全部 22 个固定版本 schema。
 
 ## 许可证
 

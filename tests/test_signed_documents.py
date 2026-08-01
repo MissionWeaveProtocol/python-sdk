@@ -249,6 +249,70 @@ def test_verifies_the_golden_command_and_returns_complete_immutable_evidence() -
     assert verified.resolved_key.organization_id == "urn:missionweaveprotocol:organization:acme"
 
 
+def test_registry_validity_evidence_retains_lowercase_timestamp_text() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    selected = _registry_binding(
+        registry,
+        "urn:missionweaveprotocol:key:crypto-vector-rfc8032-1",
+    )
+    selected["validFrom"] = "2026-07-15t00:00:00z"
+    resolver = AgentRegistryKeyResolver(json.dumps(registry, separators=(",", ":")).encode())
+
+    verified = SignedDocumentCodec().verify(
+        SignedDocumentKind.COMMAND,
+        (ROOT / "cryptography/vectors/signed-documents/valid/command.json").read_bytes(),
+        resolver,
+    )
+
+    assert verified.resolved_key.validity.valid_from_text == "2026-07-15t00:00:00z"
+
+
+def test_registry_validity_evidence_retains_numeric_offset_boundary_text() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    selected = _registry_binding(
+        registry,
+        "urn:missionweaveprotocol:key:crypto-vector-rfc8032-1",
+    )
+    history = selected["validityHistory"]
+    assert isinstance(history, list) and isinstance(history[0], dict)
+    history[0]["validUntil"] = "2026-07-16T02:00:00+02:00"
+    resolver = AgentRegistryKeyResolver(json.dumps(registry, separators=(",", ":")).encode())
+
+    verified = SignedDocumentCodec().verify(
+        SignedDocumentKind.COMMAND,
+        (ROOT / "cryptography/vectors/signed-documents/valid/command.json").read_bytes(),
+        resolver,
+    )
+
+    assert verified.resolved_key.validity.valid_until_text == "2026-07-16T02:00:00+02:00"
+
+
+def test_registry_validity_evidence_keeps_first_text_for_equal_retained_boundary() -> None:
+    registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
+    selected = _registry_binding(
+        registry,
+        "urn:missionweaveprotocol:key:crypto-vector-rfc8032-1",
+    )
+    history = selected["validityHistory"]
+    assert isinstance(history, list)
+    history.append(
+        {
+            "sequence": 2,
+            "recordedAt": "2026-07-17T00:00:00Z",
+            "validUntil": "2026-07-16T02:00:00+02:00",
+        }
+    )
+    resolver = AgentRegistryKeyResolver(json.dumps(registry, separators=(",", ":")).encode())
+
+    verified = SignedDocumentCodec().verify(
+        SignedDocumentKind.COMMAND,
+        (ROOT / "cryptography/vectors/signed-documents/valid/command.json").read_bytes(),
+        resolver,
+    )
+
+    assert verified.resolved_key.validity.valid_until_text == "2026-07-16T00:00:00Z"
+
+
 def test_registry_identifier_rejects_relative_organization_id() -> None:
     registry = copy.deepcopy(_json("cryptography/keys/registry-valid.json"))
     registry["organizationId"] = "organizations/acme"

@@ -153,6 +153,18 @@ def test_readme_language_switcher_lists_all_seven_languages(readme: str) -> None
         assert label in switcher, f"{readme} is missing the {label} language switcher"
 
 
+@pytest.mark.parametrize("readme", README_FILES)
+def test_readme_documents_the_pinned_admission_bundle(readme: str) -> None:
+    content = (ROOT / readme).read_text(encoding="utf-8")
+
+    assert "admission/README.md" in content
+    assert "f7e70a72c76bbeb5014c186cd820aac2112f0dde" in content
+    assert "30" in content
+    assert "sha256:5eade516e4bc5dcf04477727ebcccd11f33348b2d9135fb6fe0365c6e6cc2ea3" in content
+    assert "sha256:39971bfafb68ef6c18f9026220cccc4f023fd4d5c8074f8ff0276cb1129cd0a0" in content
+    assert "service.admit_first(" in content
+
+
 @pytest.mark.parametrize(("readme", "required", "retired"), LOCALIZED_TERMINOLOGY)
 def test_localized_readme_keeps_mission_and_workitem_distinct(
     readme: str,

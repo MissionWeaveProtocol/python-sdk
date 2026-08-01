@@ -1,9 +1,29 @@
 """MissionWeaveProtocol reference implementation."""
 
+from missionweaveprotocol.admission import (
+    AdmissionContextValue,
+    AdmissionCurrentKeyResolver,
+    AdmissionError,
+    AdmissionLog,
+    AdmissionLogError,
+    AdmissionLookup,
+    AdmissionLookupStatus,
+    AdmissionService,
+    AdmissionStage,
+    AdmittedSignedDocument,
+    AuthenticatedAdmissionRecord,
+    FirstAdmissionRecord,
+    PreparedFirstAdmission,
+    ProtectedAdmissionError,
+    TrustedAdmissionContext,
+)
 from missionweaveprotocol.budget import BudgetLedger, BudgetLedgerSnapshot
 from missionweaveprotocol.bundle import (
+    AdmissionBundleSummary,
+    AdmissionPin,
     BundleVerificationError,
     CryptographyBundleSummary,
+    verify_admission_bundle,
     verify_cryptography_bundle,
 )
 from missionweaveprotocol.delegation import (
@@ -42,7 +62,20 @@ from missionweaveprotocol.signed_documents import (
 __version__ = "0.1.0"
 
 __all__ = [
+    "AdmissionBundleSummary",
+    "AdmissionContextValue",
+    "AdmissionCurrentKeyResolver",
+    "AdmissionError",
+    "AdmissionLog",
+    "AdmissionLogError",
+    "AdmissionLookup",
+    "AdmissionLookupStatus",
+    "AdmissionPin",
+    "AdmissionService",
+    "AdmissionStage",
+    "AdmittedSignedDocument",
     "AgentRegistryKeyResolver",
+    "AuthenticatedAdmissionRecord",
     "BudgetLedger",
     "BudgetLedgerSnapshot",
     "BundleVerificationError",
@@ -55,13 +88,16 @@ __all__ = [
     "ExecutionLease",
     "ExpectedSignerEvidence",
     "ExpectedSignerRule",
+    "FirstAdmissionRecord",
     "KeyRegistryCompleteness",
     "KeyRegistrySnapshot",
     "KeyResolutionRequest",
     "KeyResolver",
     "KeyValidityEvidence",
     "LeaseState",
+    "PreparedFirstAdmission",
     "PrincipalEvidence",
+    "ProtectedAdmissionError",
     "ProtectedInstant",
     "ProtectedTime",
     "ProtectedVerificationError",
@@ -74,8 +110,10 @@ __all__ = [
     "SignedDocumentSigningError",
     "SignedDocumentVerificationError",
     "SigningKey",
+    "TrustedAdmissionContext",
     "VerificationStage",
     "VerifiedSignedDocument",
     "WireVerificationError",
+    "verify_admission_bundle",
     "verify_cryptography_bundle",
 ]

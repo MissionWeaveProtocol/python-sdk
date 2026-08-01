@@ -164,16 +164,91 @@ jobs:
             cd "${run_root}"
             "${wheel_env}/bin/missionweaveprotocol-conformance"
           ) >"${actual_output}"
-          printf '%s\n' '56/56 conformance vectors passed' >"${expected_output}"
+          printf '%s\n' '58/58 conformance vectors passed' >"${expected_output}"
           cmp "${expected_output}" "${actual_output}"
           (
             cd "${run_root}"
             "${wheel_env}/bin/python" - <<'PY'
-          from missionweaveprotocol import verify_cryptography_bundle
+          from dataclasses import dataclass
+          from importlib.resources import files
+
+          from missionweaveprotocol import (
+              AdmissionContextValue,
+              AdmissionLookup,
+              AdmissionLookupStatus,
+              AdmissionService,
+              AgentRegistryKeyResolver,
+              AuthenticatedAdmissionRecord,
+              KeyRegistrySnapshot,
+              KeyResolutionRequest,
+              PrincipalEvidence,
+              SignedDocumentKind,
+              verify_admission_bundle,
+              verify_cryptography_bundle,
+          )
 
           summary = verify_cryptography_bundle()
           assert summary.artifact_count == 98
           assert summary.case_count == 22
           assert summary.evaluation_count == 62
+
+          admission_summary = verify_admission_bundle()
+          assert admission_summary.artifact_count == 19
+          assert admission_summary.case_count == 5
+          assert admission_summary.evaluation_count == 30
+
+          package_root = files("missionweaveprotocol")
+          command = package_root.joinpath(
+              "cryptography/vectors/signed-documents/valid/command.json"
+          ).read_bytes()
+          registry = package_root.joinpath("cryptography/keys/registry-valid.json").read_bytes()
+          record = package_root.joinpath("admission/records/valid/command.json").read_bytes()
+          accepting_service = PrincipalEvidence(
+              type="service",
+              id="urn:missionweaveprotocol:service:admission",
+          )
+
+          @dataclass(frozen=True, slots=True)
+          class CurrentRegistry:
+              resolver: AgentRegistryKeyResolver
+
+              def resolve_current(
+                  self, request: KeyResolutionRequest
+              ) -> KeyRegistrySnapshot:
+                  return self.resolver.resolve(request)
+
+          class Log:
+              def lookup(self, organization_id: str, signing_hash: str) -> AdmissionLookup:
+                  del organization_id, signing_hash
+                  return AdmissionLookup(AdmissionLookupStatus.AUTHORITATIVE_ABSENCE)
+
+              def append_or_return_existing(
+                  self,
+                  organization_id: str,
+                  signing_hash: str,
+                  candidate_bytes: bytes,
+              ) -> AuthenticatedAdmissionRecord:
+                  del organization_id, signing_hash, candidate_bytes
+                  return AuthenticatedAdmissionRecord(record, accepting_service)
+
+          class Context:
+              def issue(self, organization_id: str, signing_hash: str) -> AdmissionContextValue:
+                  del organization_id, signing_hash
+                  return AdmissionContextValue(
+                      admission_record_id=(
+                          "urn:missionweaveprotocol:admission-record:crypto-vector-command"
+                      ),
+                      trusted_accepted_at="2026-07-15T00:05:00Z",
+                      accepted_by=accepting_service,
+                  )
+
+          admitted = AdmissionService().admit_first(
+              SignedDocumentKind.COMMAND,
+              command,
+              CurrentRegistry(AgentRegistryKeyResolver(registry)),
+              Log(),
+              Context(),
+          )
+          assert admitted.record.signing_hash == admitted.verified.signing_hash
           PY
           )

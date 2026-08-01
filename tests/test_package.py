@@ -20,6 +20,7 @@ EXPECTED_SCHEMAS = {
     "event.schema.json",
     "evidence.schema.json",
     "extension-profile.schema.json",
+    "first-admission-record.schema.json",
     "group-snapshot.schema.json",
     "group.schema.json",
     "lease.schema.json",
@@ -55,6 +56,7 @@ def test_package_configuration_includes_typed_marker_and_complete_schema_directo
     assert force_include["schemas"] == "missionweaveprotocol/schemas"
     assert force_include["conformance"] == "missionweaveprotocol/conformance"
     assert force_include["cryptography"] == "missionweaveprotocol/cryptography"
+    assert force_include["admission"] == "missionweaveprotocol/admission"
     assert force_include["PROTOCOL_PIN.json"] == "missionweaveprotocol/PROTOCOL_PIN.json"
     assert (ROOT / "src" / "missionweaveprotocol" / "py.typed").is_file()
 
@@ -80,11 +82,23 @@ def test_packaged_cryptography_tree_includes_binary_and_canonical_json_artifacts
         assert (cryptography / "keys" / name).is_file()
 
 
-def test_all_21_packaged_normative_schemas_are_present_and_valid() -> None:
+def test_packaged_admission_tree_includes_manifest_and_record_resources() -> None:
+    admission = ROOT / "admission"
+    manifest = json.loads((admission / "manifest.json").read_text(encoding="utf-8"))
+
+    assert (admission / "manifest.json").is_file()
+    assert (admission / "records" / "valid" / "command.json").is_file()
+    assert (admission / "registries" / "registry-later-revocation.json").is_file()
+    assert len(manifest["artifacts"]) == 19
+    assert len(manifest["cases"]) == 5
+    assert sum(len(case["evaluations"]) for case in manifest["cases"]) == 30
+
+
+def test_all_22_packaged_normative_schemas_are_present_and_valid() -> None:
     schema_paths = set((ROOT / "schemas").glob("*.json"))
 
     assert {path.name for path in schema_paths} == EXPECTED_SCHEMAS
-    assert len(schema_paths) == 21
+    assert len(schema_paths) == 22
     for path in schema_paths:
         schema = json.loads(path.read_text(encoding="utf-8"))
         validator_for(schema).check_schema(schema)
